@@ -667,15 +667,34 @@ function finishLoading() {
 }
 
 const loader = new GLTFLoader();
+
+// Подключаем декодеры (нужны, если модель сжата)
+import('three/addons/loaders/DRACOLoader.js').then(({ DRACOLoader }) => {
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/');
+    loader.setDRACOLoader(dracoLoader);
+});
+
+import('three/addons/libs/meshopt_decoder.module.js').then(({ MeshoptDecoder }) => {
+    loader.setMeshoptDecoder(MeshoptDecoder);
+});
+
+// Абсолютно точный путь к файлу (от корня сайта)
+const MODEL_URL = '/Ola_Gontscharowa.github.io/runner/player_game.glb'; 
+console.log('[CITY RUSH] Пытаюсь загрузить модель:', MODEL_URL);
+
 loader.load(
-  'player_game.glb',
+  MODEL_URL,
   (gltf) => {
+    console.log('[CITY RUSH] ✅ Модель успешно загружена!', gltf.animations);
     finalizePlayer(gltf.scene, gltf.animations || []);
     finishLoading();
   },
-  undefined,
+  (evt) => {
+    console.log('[CITY RUSH] Прогресс загрузки:', evt.loaded);
+  },
   (err) => {
-    console.warn('player_game.glb не загружен, используется капсула.', err);
+    console.error('[CITY RUSH] ❌ ОШИБКА ЗАГРУЗКИ МОДЕЛИ:', err);
     createFallbackPlayer();
     finishLoading();
   }
